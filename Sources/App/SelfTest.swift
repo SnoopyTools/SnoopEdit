@@ -38,13 +38,27 @@ enum SelfTest {
             else {
                 let g = CGGradient(colorsSpace: nil, colors: [UIColor(hue: hue, saturation: 0.7, brightness: 0.9, alpha: 1).cgColor, UIColor(hue: hue + 0.12, saturation: 0.8, brightness: 0.25, alpha: 1).cgColor] as CFArray, locations: nil)!
                 c.drawLinearGradient(g, start: CGPoint(x: 0, y: H), end: CGPoint(x: W * 0.3, y: 0), options: [])
-                for k in 0..<3 { let q = CGFloat(k); c.setFillColor(red: 0.05, green: 0.05, blue: 0.12, alpha: 0.35 + 0.2 * q); c.move(to: .zero); for s in 0...12 { let x = CGFloat(s) / 12; c.addLine(to: CGPoint(x: x * W, y: H * (0.42 - 0.12 * q + 0.09 * sin(x * (7 + q * 3) + q * 2)))) }; c.addLine(to: CGPoint(x: W, y: 0)); c.closePath(); c.fillPath() }
+                for k in 0..<3 {
+                    let q = CGFloat(k)
+                    c.setFillColor(red: 0.05, green: 0.05, blue: 0.12, alpha: 0.35 + 0.2 * q)
+                    c.move(to: .zero)
+                    for step in 0...12 {
+                        let x: CGFloat = CGFloat(step) / 12
+                        let phase: CGFloat = x * (7 + q * 3) + q * 2
+                        let level: CGFloat = 0.42 - 0.12 * q + 0.09 * CGFloat(sin(Double(phase)))
+                        c.addLine(to: CGPoint(x: x * W, y: H * level))
+                    }
+                    c.addLine(to: CGPoint(x: W, y: 0)); c.closePath(); c.fillPath()
+                }
             }
             c.setFillColor(UIColor(red: 1, green: 0.85, blue: 0.7, alpha: 1).cgColor)
             c.fillEllipse(in: CGRect(x: W * (0.1 + 0.6 * f), y: H * 0.55, width: min(W, H) * 0.2, height: min(W, H) * 0.2))
             CVPixelBufferUnlockBaseAddress(pb!, [])
             ad.append(pb!, withPresentationTime: CMTime(value: CMTimeValue(i), timescale: 30))
-            var pcm = (0..<1470).map { Int16(9000 * sin(2 * .pi * freq * Double(i * 1470 + $0) / 44100)) }
+            var pcm: [Int16] = (0..<1470).map { n -> Int16 in
+                let t: Double = Double(i * 1470 + n) / 44100
+                return Int16(9000 * sin(2 * Double.pi * freq * t))
+            }
             var bb: CMBlockBuffer?, sb: CMSampleBuffer?
             CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: 2940, blockAllocator: nil, customBlockSource: nil, offsetToData: 0, dataLength: 2940, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &bb)
             CMBlockBufferReplaceDataBytes(with: &pcm, blockBuffer: bb!, offsetIntoDestination: 0, dataLength: 2940)
@@ -63,11 +77,21 @@ enum SelfTest {
         var s = [0.0, 0.0, 0.0], l = [Double]()
         for i in 0..<4096 { for k in 0..<3 { s[k] += Double(px[i * 4 + k]) / 4096 }; l.append(Double(px[i * 4 + 1])) }
         let m = l.reduce(0, +) / 4096
-        return (s[0], s[1], s[2], (l.reduce(0) { $0 + ($1 - m) * ($1 - m) } / 4096).squareRoot())
+        var v = 0.0
+        for x in l { v += (x - m) * (x - m) }
+        return (s[0], s[1], s[2], (v / 4096).squareRoot())
     }
     static func diff(_ a: CGImage, _ b: CGImage) -> Double {
-        func px(_ i: CGImage) -> [UInt8] { var p = [UInt8](repeating: 0, count: 64 * 64 * 4); CGContext(data: &p, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 256, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(i, in: CGRect(x: 0, y: 0, width: 64, height: 64)); return p }
-        return zip(px(a), px(b)).reduce(0.0) { $0 + abs(Double($1.0) - Double($1.1)) } / 16384
+        func px(_ i: CGImage) -> [UInt8] {
+            var p = [UInt8](repeating: 0, count: 64 * 64 * 4)
+            let c = CGContext(data: &p, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 256, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            c?.draw(i, in: CGRect(x: 0, y: 0, width: 64, height: 64))
+            return p
+        }
+        let x = px(a), y = px(b)
+        var total = 0
+        for i in x.indices { total += abs(Int(x[i]) - Int(y[i])) }
+        return Double(total) / 16384
     }
 
     @MainActor static func run() async -> EditorModel? {
