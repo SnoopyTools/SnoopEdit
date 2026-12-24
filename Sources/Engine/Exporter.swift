@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import ImageIO
 import Photos
 import UIKit
@@ -128,10 +129,26 @@ final class Exporter {
 
     /// A finished frame at any size, exactly as exported.
     static func frame(_ p: Project, media: MediaStore, built: Built, at t: Double, size: CGSize) async throws -> CGImage {
-        let g = AVAssetImageGenerator(asset: built.composition)
-        g.videoComposition = Builder.video(built, p, media: media, size: size)
-        g.requestedTimeToleranceBefore = .zero; g.requestedTimeToleranceAfter = .zero
-        return try await g.image(at: Builder.time(min(t + p.frame * 0.5, built.duration.seconds - p.frame * 0.5))).image
+        // Read straight from our own renderer. AVAssetImageGenerator starts a new graphics session every time,
+        // and iOS 18 runs out of them after a few dozen.
+        let vc = Builder.video(built, p, media: media, size: size)
+        let start = Builder.time(max(0, min(p.q(t), p.q(built.duration.seconds) - p.frame)))
+        return try await Task.detached(priority: .userInitiated) {
+            try autoreleasepool {
+                let reader = try AVAssetReader(asset: built.composition)
+                let out = AVAssetReaderVideoCompositionOutput(videoTracks: built.composition.tracks(withMediaType: .video),
+                                                              videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+                out.videoComposition = vc
+                out.alwaysCopiesSampleData = false
+                reader.timeRange = CMTimeRange(start: start, duration: Builder.time(p.frame))
+                reader.add(out)
+                guard reader.startReading(), let b = out.copyNextSampleBuffer(), let pb = CMSampleBufferGetImageBuffer(b) else { throw reader.error ?? EditError("Couldn't make that frame.") }
+                defer { reader.cancelReading() }
+                let img = CIImage(cvPixelBuffer: pb, options: [.colorSpace: NSNull()])
+                guard let cg = Compositor.context.createCGImage(img, from: img.extent, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.itur_709)) else { throw EditError("Couldn't make that frame.") }
+                return cg
+            }
+        }.value
     }
 
     /// The untouched original frame at full resolution.

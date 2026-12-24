@@ -155,6 +155,23 @@ enum SelfTest {
                 let f = try await Exporter.frame(q, media: store, built: Builder.build(q, media: store), at: t, size: size)
                 sheet.append((label, f)); return f
             }
+            // Endurance: a long session of edits and frame grabs must not run out of graphics resources
+            var soak = Project(); soak.width = 1080; soak.height = 1920; soak.insertMain([a, b], at: 0)
+            let sm = EditorModel(project: soak)
+            for i in 0..<90 {
+                let c = sm.project.tracks[0].clips[0].id
+                sm.edit { $0.trim(c, .end, by: i % 2 == 0 ? -0.5 : 0.5) }
+                try await Task.sleep(nanoseconds: 220_000_000)
+                if i % 15 == 14 { log("endurance: \(i + 1) edits, player \(sm.player.currentItem?.status == .readyToPlay ? "ready" : "not ready")") }
+            }
+            check(sm.player.currentItem?.status == .readyToPlay, "90 edits in one session")
+            let sb = try await Builder.build(soak, media: store)
+            for i in 0..<90 {
+                _ = try await Exporter.frame(soak, media: store, built: sb, at: Double(i % 30) / 10, size: size)
+                if i % 15 == 14 { log("endurance: \(i + 1) frames") }
+            }
+            check(true, "90 frame grabs in one session")
+            sm.player.replaceCurrentItem(with: nil)
             // Plain, then each feature must visibly change the picture
             var one = Project(); one.width = 1080; one.height = 1920; one.insertMain([b], at: 0)
             let id = b.id
