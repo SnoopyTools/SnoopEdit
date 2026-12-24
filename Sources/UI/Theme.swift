@@ -49,6 +49,7 @@ struct SuiteKeyStyle: ButtonStyle {
     var lit: Color? = nil
     var width: CGFloat? = nil
     var height: CGFloat = 38
+    @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -58,6 +59,7 @@ struct SuiteKeyStyle: ButtonStyle {
             .frame(maxWidth: width == nil ? .infinity : nil)
             .background(key(pressed: configuration.isPressed))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(enabled ? 1 : 0.4)
     }
 
     @ViewBuilder private func key(pressed: Bool) -> some View {

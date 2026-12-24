@@ -78,6 +78,8 @@ final class TouchTests: XCTestCase {
         v.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: v.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.5)))
         let i = info()
         XCTAssertGreaterThan(i.x, 0.05, "dragging the picture moves the clip")
+        let bar = app.buttons["Cut right"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        bar.press(forDuration: 0.02, thenDragTo: bar.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: 200, thenHoldForDuration: 0.3)
         app.buttons["Colour"].firstMatch.tap()
         app.buttons["Basic"].firstMatch.tap()
         sleep(1)

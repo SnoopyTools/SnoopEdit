@@ -90,7 +90,7 @@ struct HomeView: View {
                 }
                 .frame(height: 120).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 8))
                 Text(p.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text("\(clockText(p.duration, p.fps)) · \(p.width)×\(p.height)").font(Suite.mono(10)).foregroundStyle(Suite.label)
+                Text("\(clockText(p.duration, p.fps)) · \(String(p.width))×\(String(p.height))").font(Suite.mono(10)).foregroundStyle(Suite.label)
             }
         }
         .buttonStyle(.plain)

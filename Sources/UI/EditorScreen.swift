@@ -81,8 +81,8 @@ struct EditorScreen: View {
     private var topBar: some View {
         HStack(spacing: 7) {
             Button { saveCover(); model.close(); dismiss() } label: { Image(systemName: "chevron.left") }.buttonStyle(SuiteKeyStyle(width: 38, height: 32)).accessibilityLabel("Back to projects")
-            Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(SuiteKeyStyle(width: 36, height: 32)).disabled(model.undoStack.isEmpty).opacity(model.undoStack.isEmpty ? 0.4 : 1).accessibilityLabel("Undo")
-            Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(SuiteKeyStyle(width: 36, height: 32)).disabled(model.redoStack.isEmpty).opacity(model.redoStack.isEmpty ? 0.4 : 1).accessibilityLabel("Redo")
+            Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }.buttonStyle(SuiteKeyStyle(width: 36, height: 32)).disabled(model.undoStack.isEmpty).accessibilityLabel("Undo")
+            Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }.buttonStyle(SuiteKeyStyle(width: 36, height: 32)).disabled(model.redoStack.isEmpty).accessibilityLabel("Redo")
             Text(model.project.name).font(Suite.mono(12, .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).frame(maxWidth: .infinity)
             Button { model.pause(); showCreate = true } label: { HStack(spacing: 4) { Image(systemName: "sparkles"); Text("CREATE").font(Suite.mono(10, .bold)) } }.buttonStyle(SuiteKeyStyle(lit: Suite.amber, width: 86, height: 32)).accessibilityLabel("AI Create")
             Button { model.pause(); showExport = true } label: { Text("EXPORT").font(Suite.mono(11, .bold)) }.buttonStyle(SuiteKeyStyle(lit: Suite.cyan, width: 70, height: 32)).disabled(model.project.isEmpty)

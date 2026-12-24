@@ -82,7 +82,7 @@ enum ColorMath {
             ("Vivid", make { $0.saturation = 0.3; $0.vibrance = 0.4; $0.contrast = 0.12 }),
             ("Mono", make { $0.saturation = -1; $0.contrast = 0.15 }),
             ("Noir", make { $0.saturation = -1; $0.contrast = 0.6; $0.blacks = -0.5 }),
-            ("Sepia", make { $0.saturation = -1; $0.gain = Wheel(x: 0.35, y: 0.08); $0.gamma = Wheel(x: 0.18, y: 0.05); $0.fade = 0.2 }),
+            ("Sepia", make { $0.saturation = -1; $0.gain = Wheel(x: 0.32, y: 0.3); $0.gamma = Wheel(x: 0.2, y: 0.18); $0.fade = 0.2 }),
             ("Cyber", make { $0.contrast = 0.25; $0.saturation = 0.25; $0.lift = Wheel(x: 0.1, y: -0.5); $0.gain = Wheel(x: -0.25, y: -0.1) }),
         ]
     }()

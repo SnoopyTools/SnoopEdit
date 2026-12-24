@@ -260,7 +260,7 @@ enum FrameRenderer {
             guard let r = CIFilter.randomGenerator().outputImage else { return i }
             let k = max(1, u / 720), step = floor(t * 24)
             let g = r.transformed(by: .init(scaleX: k, y: k)).transformed(by: .init(translationX: -abs(noise(step)) * 400, y: -abs(noise(step + 9)) * 400))
-                .applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: a * 0.6, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: a * 0.6, y: 0, z: 0, w: 0), "inputBVector": CIVector(x: a * 0.6, y: 0, z: 0, w: 0),
+                .applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: 0, y: 0, z: 0, w: a * 0.6), "inputGVector": CIVector(x: 0, y: 0, z: 0, w: a * 0.6), "inputBVector": CIVector(x: 0, y: 0, z: 0, w: a * 0.6),
                     "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0), "inputBiasVector": CIVector(x: 0.5 - a * 0.3, y: 0.5 - a * 0.3, z: 0.5 - a * 0.3, w: 1)]).cropped(to: e)
             return g.applyingFilter("CIOverlayBlendMode", parameters: [kCIInputBackgroundImageKey: i]).applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: i]).cropped(to: e)
         case .glow: return f("CIBloom", [kCIInputRadiusKey: u * 0.03, kCIInputIntensityKey: a * 1.3], soft)

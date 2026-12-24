@@ -56,7 +56,7 @@ struct ExportSheet: View {
                         Text(codec.note).font(.footnote).foregroundStyle(Suite.label)
                         if codec != .prores { SuiteSlider(label: "Quality", value: $quality, range: 0...1, reset: 0.6, text: { String(format: "%.0f%%", $0 * 100) }) }
                         let s = settings.size(model.project)
-                        Text("\(Int(s.width))×\(Int(s.height)) · \(clockText(model.project.duration, model.project.fps)) · about \(settings.megabytes(model.project) < 10 ? String(format: "%.1f", settings.megabytes(model.project)) : String(format: "%.0f", settings.megabytes(model.project))) MB")
+                        Text("\(String(Int(s.width)))×\(String(Int(s.height))) · \(clockText(model.project.duration, model.project.fps)) · about \(settings.megabytes(model.project) < 10 ? String(format: "%.1f", settings.megabytes(model.project)) : String(format: "%.0f", settings.megabytes(model.project))) MB")
                             .font(Suite.mono(11)).foregroundStyle(Suite.amber)
                         Button { start() } label: { Label("EXPORT", systemImage: "film") }.buttonStyle(SuiteKeyStyle(lit: Suite.cyan, height: 52))
                         Button("Export captions (.srt)") { dismiss(); model.exportSRT() }.buttonStyle(SuiteKeyStyle(height: 40))
