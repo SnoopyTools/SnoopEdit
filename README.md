@@ -15,6 +15,6 @@ A multi-track video editor for iPhone, in SnoopVideo's editing-suite style. Ever
 Projects are in Files › On My iPhone › SnoopEdit › Projects.
 
 ## Build
-GitHub Actions tests the editing core, builds an unsigned `SnoopEdit.ipa`, runs a self-test in the iPhone simulator and publishes builds of `main` to Releases. Install with LiveContainer, Sideloadly or AltStore.
+GitHub Actions tests the editing core, builds an unsigned `SnoopEdit.ipa` and publishes builds of `main` to Releases. Install with LiveContainer, Sideloadly or AltStore.
 
 Local: `brew install xcodegen && xcodegen generate && open SnoopEdit.xcodeproj`

@@ -26,13 +26,13 @@ struct EditorScreen: View {
                 topBar
                 if wide {
                     HStack(spacing: 0) {
-                        VStack(spacing: 0) { PreviewView(model: model, clock: model.clock); TransportBar(model: model, clock: model.clock) }
+                        VStack(spacing: 0) { PreviewView(model: model, clock: model.clock, onAdd: { place = .main; showAdd = true }); TransportBar(model: model, clock: model.clock) }
                         if let p = model.panel { PanelView(model: model, clock: model.clock, panel: p).frame(width: min(380, g.size.width * 0.42)) }
                     }
                     TimelineView_(model: model, onAdd: { place = .main; showAdd = true }).frame(height: max(96, g.size.height * 0.3))
                     toolbar
                 } else {
-                    PreviewView(model: model, clock: model.clock)
+                    PreviewView(model: model, clock: model.clock, onAdd: { place = .main; showAdd = true })
                     TransportBar(model: model, clock: model.clock)
                     TimelineView_(model: model, onAdd: { place = .main; showAdd = true }).frame(height: model.panel == nil ? max(170, g.size.height * 0.28) : 112)
                     if let p = model.panel { PanelView(model: model, clock: model.clock, panel: p).frame(height: min(320, g.size.height * 0.38)) } else { toolbar }

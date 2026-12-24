@@ -18,6 +18,7 @@ struct PlayerLayerView: UIViewRepresentable {
 struct PreviewView: View {
     @ObservedObject var model: EditorModel
     @ObservedObject var clock: PlayClock
+    var onAdd: () -> Void = {}
     @State private var start: (x: Double, y: Double, s: Double, r: Double)?
     @State private var guideX = false
     @State private var guideY = false
@@ -28,12 +29,6 @@ struct PreviewView: View {
             let size = CGSize(width: CGFloat(model.project.width) * k, height: CGFloat(model.project.height) * k)
             ZStack {
                 PlayerLayerView(player: model.player).frame(width: size.width, height: size.height)
-                if model.project.isEmpty {
-                    VStack(spacing: 6) {
-                        Image(systemName: "plus.rectangle.on.rectangle").font(.system(size: 30))
-                        Text("Tap Add to bring in videos,\nphotos or music").font(.footnote).multilineTextAlignment(.center)
-                    }.foregroundStyle(Suite.label)
-                }
                 ZStack {
                     if guideX { Rectangle().fill(Suite.cyan).frame(width: 1) }
                     if guideY { Rectangle().fill(Suite.cyan).frame(height: 1) }
@@ -60,6 +55,20 @@ struct PreviewView: View {
         .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview")
+        .overlay {
+            if model.project.isEmpty {
+                Button(action: onAdd) {
+                    VStack(spacing: 8) {
+                        Image(systemName: "plus.rectangle.on.rectangle").font(.system(size: 34))
+                        Text("Tap here to add videos,\nphotos or music").font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+                    }
+                    .foregroundStyle(Suite.cyan)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private func begin() -> Bool {

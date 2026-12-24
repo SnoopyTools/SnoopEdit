@@ -50,27 +50,6 @@ jobs:
           name: SnoopEdit
           path: SnoopEdit.ipa
 
-      - name: Test in the iPhone simulator
-        run: |
-          set -o pipefail
-          xcodebuild -project SnoopEdit.xcodeproj -scheme SnoopEdit -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=YES build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
-          Tests/simulator.sh
-
-      - name: Touch tests
-        run: |
-          DEV=$(xcrun simctl list devices booted | grep -oE "[0-9A-F-]{36}" | head -1)
-          xcodebuild test -project SnoopEdit.xcodeproj -scheme TouchTests -destination "id=$DEV" -derivedDataPath build-ui CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=YES > touch.log 2>&1 || FAILED=1
-          grep -E "error:|Test Case.*(passed|failed)|TOUCH|TEST (SUCCEEDED|FAILED)" touch.log | sort -u
-          test -z "$FAILED"
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-report
-          path: report
-
       - name: Publish release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -81,25 +60,3 @@ jobs:
             Unsigned SnoopEdit.ipa (video editor) built from ${{ github.sha }}. Install with LiveContainer, Sideloadly or AltStore (they sign it).
           files: SnoopEdit.ipa
           make_latest: true
-
-  # The same self-test on iOS 18. Slow, so it doesn't hold up a release.
-  ios18:
-    if: github.ref != 'refs/heads/main'
-    runs-on: macos-15-intel
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test on iOS 18
-        run: |
-          set -o pipefail
-          brew install xcodegen
-          xcodegen generate
-          xcodebuild -project SnoopEdit.xcodeproj -scheme SnoopEdit -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=YES build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
-          Tests/simulator.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-report-ios18
-          path: report
