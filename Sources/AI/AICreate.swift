@@ -77,9 +77,18 @@ enum AIService {
             case .voice: return ends.contains("/audio/{text}") && !(m.voices ?? []).isEmpty && !music && !fx
             }
         }
-        return want.map { m in
+        func cost(_ m: Model) -> Double {
+            for k in ["completionVideoSeconds", "completionAudioSeconds", "completionImageTokens"] { if let v = m.pricing?[k].flatMap(Double.init), v >= 0.0005 { return v } }
+            return 1000
+        }
+        // Cheapest first, so nobody picks an expensive model by accident.
+        let sorted = want.sorted { a, b in
+            let pa = a.paid_only ?? false, pb = b.paid_only ?? false
+            return pa != pb ? !pa : cost(a) != cost(b) ? cost(a) < cost(b) : a.name < b.name
+        }
+        return sorted.map { m in
             AIModel(id: m.name, title: m.title ?? m.name, paid: m.paid_only ?? false, price: price(m.pricing ?? [:]), voices: m.voices ?? [])
-        }.sorted { ($0.paid ? 1 : 0, $0.title) < ($1.paid ? 1 : 0, $1.title) }
+        }
     }
 
     static func price(_ p: [String: String]) -> String {

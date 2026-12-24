@@ -62,11 +62,14 @@ q = Project(); q.insertMain([vid(4)], at: 0); var st = Clip(); st.kind = .image;
 q.insertStill(st, splitting: q.tracks[0].clips[0].id, at: 2)
 ok(q.tracks[0].clips.map(\.kind) == [.video, .image, .video] && near(q.duration, 6), "freeze")
 // random edits never break the rules
-srand48(4)
+struct Seeded: RandomNumberGenerator { mutating func next() -> UInt64 { UInt64(drand48() * 4294967296) << 32 | UInt64(drand48() * 4294967296) } }
+var rng = Seeded()
+for seed in 0..<(CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1])! : 6) {
+srand48(seed)
 q = Project(); q.insertMain([vid(5), vid(3), vid(7)], at: 0)
 for i in 0..<4000 {
     let all = q.tracks.flatMap(\.clips)
-    guard let c = all.randomElement() else { q.insertMain([vid(3)], at: 0); continue }
+    guard let c = all.randomElement(using: &rng) else { q.insertMain([vid(3)], at: 0); continue }
     let t = drand48() * q.duration
     switch i % 11 {
     case 0: q.split(c.id, at: t)
@@ -89,6 +92,7 @@ for i in 0..<4000 {
         for c in tr.clips where c.start < 0 || c.duration <= 0 || c.sourceIn < -1e-6 || c.sourceIn + c.sourceDuration > c.mediaLength + 1e-3 { ok(false, "bad clip after op \(i % 11): \(c.start) \(c.duration) \(c.sourceIn) \(c.sourceDuration)") }
     }
     if fails > 12 { break }
+}
 }
 // captions
 let srt = "1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Hello</i> there\r\nyou\r\n\r\n2\r\n00:01:03.250 --> 00:01:04,000 align:start\r\nBye\r\n"

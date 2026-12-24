@@ -128,6 +128,14 @@ extension Project {
         let f = src / c.sourceDuration
         a.ramp = TimeMap.subRamp(c.ramp, 0, f)
         b.ramp = TimeMap.subRamp(c.ramp, f, 1)
+        if !c.ramp.isEmpty {
+            // Re-sampled ramps drift slightly; scale them so both halves last exactly as long as before.
+            for _ in 0..<3 {
+                let ka = a.duration / local, kb = b.duration / (c.duration - local)
+                a.ramp = a.ramp.map { TimeMap.clampSpeed($0 * ka) }
+                b.ramp = b.ramp.map { TimeMap.clampSpeed($0 * kb) }
+            }
+        }
         b.start = cut
         a.sliceAnims(from: c, 0, local)
         b.sliceAnims(from: c, local, c.duration)
@@ -143,7 +151,7 @@ extension Project {
             }
         }
         tracks[r.track].clips.replaceSubrange(r.index...r.index, with: [a, b])
-        if r.track == 0 { layoutMain(anchors: tracks[0].clips) }
+        settle(r.track, anchors: r.track == 0 ? tracks[0].clips : nil)
         return b.id
     }
 
@@ -186,8 +194,13 @@ extension Project {
                 n.sourceDuration = max(minSrc, c.sourceDuration + (clips[r.index + 1].start - c.end) * k)
             }
         }
+        // Starting on a whole frame can push the end a hair into the next clip; shave it off.
+        if r.track > 0, r.index + 1 < tracks[r.track].clips.count {
+            let over = n.end - tracks[r.track].clips[r.index + 1].start
+            if over > 0, n.sourceDuration > over * n.averageSpeed * 2 { n.sourceDuration -= over * n.averageSpeed }
+        }
         tracks[r.track].clips[r.index] = n
-        if r.track == 0 { layoutMain(anchors: old) }
+        settle(r.track, anchors: r.track == 0 ? old : nil)
     }
 
     /// Removes a clip. The main track closes the gap; layers over a removed main clip stay.
