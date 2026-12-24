@@ -308,12 +308,14 @@ struct WheelView: View {
                     Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center, startAngle: .degrees(0), endAngle: .degrees(-360))).opacity(0.55)
                     Circle().fill(RadialGradient(colors: [Color(white: 0.2), Color(white: 0.2).opacity(0)], center: .center, startRadius: 0, endRadius: r))
                     Circle().stroke(Color.black, lineWidth: 2)
-                    Circle().stroke(.white, lineWidth: 2).frame(width: 14, height: 14).offset(x: wheel.x * r * 0.9, y: -wheel.y * r * 0.9)
+                    Circle().stroke(.white, lineWidth: 2).frame(width: 14, height: 14).offset(x: CGFloat(wheel.x) * r * 0.9, y: CGFloat(-wheel.y) * r * 0.9)
                 }
                 .contentShape(Circle())
                 .gesture(DragGesture(minimumDistance: 1).onChanged { v in
-                    var x = (v.location.x - r) / (r * 0.9), y = -(v.location.y - r) / (r * 0.9)
-                    let l = hypot(x, y)
+                    let k = Double(r) * 0.9
+                    var x: Double = (Double(v.location.x) - Double(r)) / k
+                    var y: Double = (Double(r) - Double(v.location.y)) / k
+                    let l: Double = (x * x + y * y).squareRoot()
                     if l > 1 { x /= l; y /= l } else if l < 0.05 { x = 0; y = 0 }
                     wheel.x = x; wheel.y = y
                 })
@@ -336,7 +338,11 @@ struct CurveEditor: View {
                 Path { p in for i in 1..<4 { let f = CGFloat(i) / 4; p.move(to: CGPoint(x: f * w, y: 0)); p.addLine(to: CGPoint(x: f * w, y: h)); p.move(to: CGPoint(x: 0, y: f * h)); p.addLine(to: CGPoint(x: w, y: f * h)) } }.stroke(Suite.hairline)
                 Path { p in p.move(to: CGPoint(x: 0, y: h)); p.addLine(to: CGPoint(x: w, y: 0)) }.stroke(Suite.hairline, style: StrokeStyle(dash: [4]))
                 Path { p in
-                    for i in 0...60 { let x = Double(i) / 60, y = min(max(ColorMath.curve(x, points), 0), 1), pt = CGPoint(x: x * w, y: h * (1 - y)); if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) } }
+                    p.addLines((0...60).map { i -> CGPoint in
+                        let x = Double(i) / 60
+                        let y = min(max(ColorMath.curve(x, points), 0), 1)
+                        return CGPoint(x: CGFloat(x) * w, y: h * CGFloat(1 - y))
+                    })
                 }.stroke(Suite.amber, lineWidth: 2)
                 ForEach(0..<points.count, id: \.self) { i in
                     Circle().fill(held == i ? Suite.cyan : .white).frame(width: 14, height: 14).position(x: CGFloat(i) / CGFloat(n) * w, y: h * (1 - points[i]))
@@ -345,7 +351,7 @@ struct CurveEditor: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { v in
                 if held == nil { held = min(max(Int((v.startLocation.x / w * CGFloat(n)).rounded()), 0), n) }
-                if let i = held { points[i] = min(max(1 - v.location.y / h, 0), 1) }
+                if let i = held { points[i] = min(max(Double(1 - v.location.y / h), 0), 1) }
             }.onEnded { _ in held = nil })
             .onTapGesture(count: 2) { points = [0, 0.25, 0.5, 0.75, 1] }
         }
@@ -402,15 +408,18 @@ struct SpeedPanel: View {
             }
         }
     }
+    private func spot(_ c: Clip, _ i: Int, _ size: CGSize) -> CGPoint {
+        CGPoint(x: size.width * CGFloat(i) / CGFloat(max(1, c.ramp.count - 1)), y: level(c.ramp[i], size.height))
+    }
+    private func level(_ s: Double, _ h: CGFloat) -> CGFloat { h * CGFloat(1 - (log2(s) + 3) / 6) }
     private func ramp(_ c: Clip) -> some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
-            func y(_ s: Double) -> CGFloat { h * CGFloat(1 - (log2(s) + 3) / 6) }
             ZStack {
                 RoundedRectangle(cornerRadius: 6).fill(Suite.lcd)
-                Path { p in p.move(to: CGPoint(x: 0, y: y(1))); p.addLine(to: CGPoint(x: w, y: y(1))) }.stroke(Suite.hairline, style: StrokeStyle(dash: [4]))
-                Path { p in for (i, s) in c.ramp.enumerated() { let q = CGPoint(x: w * CGFloat(i) / CGFloat(c.ramp.count - 1), y: y(s)); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } } }.stroke(Suite.amber, lineWidth: 2)
-                ForEach(0..<c.ramp.count, id: \.self) { i in Circle().fill(.white).frame(width: 14, height: 14).position(x: w * CGFloat(i) / CGFloat(c.ramp.count - 1), y: y(c.ramp[i])) }
+                Path { p in p.move(to: CGPoint(x: 0, y: level(1, h))); p.addLine(to: CGPoint(x: w, y: level(1, h))) }.stroke(Suite.hairline, style: StrokeStyle(dash: [4]))
+                Path { p in p.addLines(c.ramp.indices.map { spot(c, $0, g.size) }) }.stroke(Suite.amber, lineWidth: 2)
+                ForEach(0..<c.ramp.count, id: \.self) { i in Circle().fill(.white).frame(width: 14, height: 14).position(spot(c, i, g.size)) }
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 1).onChanged { v in
@@ -589,9 +598,13 @@ struct JogWheel: View {
             Canvas { ctx, sz in
                 let c = CGPoint(x: sz.width / 2, y: sz.height / 2), r1 = sz.width / 2 - 4, r0 = r1 - 9
                 for i in 0..<72 {
-                    let a = (Double(i) * 5 + angle) * .pi / 180
-                    var p = Path(); p.move(to: CGPoint(x: c.x + cos(a) * r0, y: c.y + sin(a) * r0)); p.addLine(to: CGPoint(x: c.x + cos(a) * r1, y: c.y + sin(a) * r1))
-                    ctx.stroke(p, with: .color(.white.opacity(0.18 + 0.22 * max(0, -sin(a)))), lineWidth: 1.5)
+                    let a: Double = (Double(i) * 5 + angle) * Double.pi / 180
+                    let cx = CGFloat(cos(a)), sy = CGFloat(sin(a))
+                    var p = Path()
+                    p.move(to: CGPoint(x: c.x + cx * r0, y: c.y + sy * r0))
+                    p.addLine(to: CGPoint(x: c.x + cx * r1, y: c.y + sy * r1))
+                    let light: Double = 0.18 + 0.22 * max(0, -sin(a))
+                    ctx.stroke(p, with: .color(.white.opacity(light)), lineWidth: 1.5)
                 }
             }
             Circle().fill(RadialGradient(colors: [Color(white: 0.24), Color(white: 0.11)], center: .init(x: 0.4, y: 0.3), startRadius: 2, endRadius: size * 0.5)).padding(15).shadow(color: .black.opacity(0.7), radius: 3, y: 2)
@@ -601,7 +614,7 @@ struct JogWheel: View {
         }
         .frame(width: size, height: size).contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0).onChanged { v in
-            let a = atan2(v.location.y - size / 2, v.location.x - size / 2) * 180 / .pi
+            let a: Double = atan2(Double(v.location.y - size / 2), Double(v.location.x - size / 2)) * 180 / Double.pi
             if let l = last {
                 var d = a - l; if d > 180 { d -= 360 }; if d < -180 { d += 360 }
                 angle += d; acc += d

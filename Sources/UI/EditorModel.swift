@@ -577,8 +577,8 @@ final class EditorModel: ObservableObject {
         for tr in project.tracks.reversed() where tr.kind != .audio && !tr.hidden && !tr.locked {
             for c in tr.clips.reversed() where c.contains(min(time, project.duration - project.frame)) {
                 guard let b = box(c, canvas: canvas) else { continue }
-                let a = -b.angle * .pi / 180, dx = pt.x - b.centre.x, dy = pt.y - b.centre.y
-                let x = dx * cos(a) - dy * sin(a), y = dx * sin(a) + dy * cos(a)
+                let a = CGFloat(-b.angle * .pi / 180), dx: CGFloat = pt.x - b.centre.x, dy: CGFloat = pt.y - b.centre.y
+                let x: CGFloat = dx * cos(a) - dy * sin(a), y: CGFloat = dx * sin(a) + dy * cos(a)
                 if abs(x) < max(22, b.size.width / 2), abs(y) < max(22, b.size.height / 2) { return c.id }
             }
         }
