@@ -201,7 +201,10 @@ struct PanelView: View {
         VStack(spacing: 6) {
             if panel == .solid { SuiteColor(label: "Colour", color: model.bind(\.solid, .black), alpha: false) }
             SuiteSlider(label: "Length", value: Binding(get: { model.clip?.sourceDuration ?? 1 }, set: { v in
-                model.edit("length") { p in if let id = model.selection { p.update(id) { $0.sourceDuration = max(p.frame, p.q(v)) } } }
+                model.edit("length") { p in
+                    let d = max(p.frame, p.q(v))
+                    if let id = model.selection { p.update(id) { $0.sourceDuration = d } }
+                }
             }), range: 0.1...20, reset: 3, text: { String(format: "%.1fs", $0) })
         }
     }
