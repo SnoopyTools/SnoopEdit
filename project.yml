@@ -47,8 +47,27 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
 
+  TouchTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/Touch
+    dependencies:
+      - target: SnoopEdit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.snoopytools.snoopedit.touchtests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   SnoopEdit:
     build:
       targets:
         SnoopEdit: all
+  TouchTests:
+    build:
+      targets:
+        TouchTests: [test]
+    test:
+      targets: [TouchTests]

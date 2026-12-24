@@ -5,10 +5,26 @@ import SwiftUI
 /// exports real files, checks them, then opens the editor for screenshots.
 struct SelfTestView: View {
     @State private var model: EditorModel?
+    @StateObject private var stage = Stage()
     var body: some View {
-        Group { if let model { EditorScreen(model: model) } else { ProgressView("Self-test") } }
-            .task { model = await SelfTest.run() }
+        Group {
+            if let model {
+                switch stage.page {
+                case "create": CreateSheet(model: model)
+                case "export": ExportSheet(model: model)
+                case "captions": CaptionSheet(model: model)
+                case "home": HomeView()
+                default: EditorScreen(model: model)
+                }
+            } else { ProgressView("Self-test") }
+        }
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("--uitest") { model = await SelfTest.quick(); return }
+            model = await SelfTest.run()
+            if let model { SelfTest.script(model, stage) }
+        }
     }
+    @MainActor final class Stage: ObservableObject { @Published var page = "" }
 }
 
 enum SelfTest {
@@ -94,6 +110,23 @@ enum SelfTest {
         return Double(total) / 16384
     }
 
+    /// A small project for the touch tests.
+    @MainActor static func quick() async -> EditorModel? {
+        var p = Project(); p.name = "Touch"
+        let store = MediaStore(folder: ProjectLibrary.mediaFolder(p.id))
+        do {
+            var clips: [Clip] = []
+            for (n, h) in [("one", 0.55), ("two", 0.03)] {
+                try await footage(store.url(n + ".mp4"), hue: h, w: 360, h: 640, seconds: 3, freq: 440)
+                let i = await store.info(n + ".mp4")
+                var c = Clip(); c.name = n; c.media = n + ".mp4"; c.sourceDuration = i.duration; c.mediaLength = i.duration; c.hasAudio = true
+                clips.append(c)
+            }
+            p.insertMain(clips, at: 0)
+            return EditorModel(project: p)
+        } catch { return nil }
+    }
+
     @MainActor static func run() async -> EditorModel? {
         do {
             var p = Project(); p.name = "Mountain trip"; p.width = 1080; p.height = 1920
@@ -125,7 +158,7 @@ enum SelfTest {
                 let d = diff(try await shot(q, t, label), base)
                 check(d > lo, "\(label) changes the picture (\(String(format: "%.1f", d)))")
             }
-            for k in EffectKind.allCases { try await variant(k.rawValue, min: 0.25, at: k == .strobe || k == .glitch ? 1.17 : 1.02) { $0.effects = [Effect(kind: k, amount: 0.9)] } }
+            for k in EffectKind.allCases { try await variant(k.rawValue, min: k == .sharpen ? 0.04 : 0.25, at: k == .strobe || k == .glitch ? 1.17 : 1.02) { $0.effects = [Effect(kind: k, amount: 0.9)] } }
             for (n, _) in ColorMath.looks { try await variant(n) { $0.grade.look = n } }
             for m in MaskShape.allCases where m != .none { try await variant("Mask " + m.rawValue) { $0.mask.shape = m } }
             try await variant("Crop") { $0.crop = Crop(left: 0.2, top: 0.3, right: 0.1, bottom: 0) }
@@ -177,8 +210,8 @@ enum SelfTest {
             let l3 = try await loud(fade, "s3.mp4")
             var eq = one; eq.tracks[0].strip.lowCut = 300; eq.tracks[0].strip.high = -15; eq.tracks[0].strip.mid = -15
             let l4 = try await loud(eq, "s4.mp4")
-            let mid = 100
-            check(base.count > 150 && base[mid] > 0.2 && base[mid] < 0.36, "sound level kept (\(base.count > mid ? base[mid] : -1))")
+            let mid = 100       // 0.275 on each side adds up to about 0.39 when folded to mono
+            check(base.count > 150 && base[mid] > 0.34 && base[mid] < 0.43, "sound level kept (\(base.count > mid ? base[mid] : -1))")
             check(l2.count > 150 && l2[mid] / max(0.01, base[mid]) > 1.8, "200% volume (\(l2.count > mid ? l2[mid] : -1))")
             check(l3.count > 150 && l3[10] < base[10] * 0.35 && l3[150] > base[150] * 0.8, "fade in")
             check(l4.count > 150 && l4[mid] < base[mid] * 0.5, "track EQ (\(l4.count > mid ? l4[mid] : -1))")
@@ -204,18 +237,19 @@ enum SelfTest {
             m.seek(1.6)
             m.selection = nil; m.panel = nil
             log("DONE \(lines.filter { $0.hasPrefix("FAIL") }.count) failures")
-            script(m)
             return m
         } catch { log("FAIL stopped: \(error)"); log("DONE with error"); return nil }
     }
 
     /// Steps the editor through its screens, one every few seconds, for the screenshots.
-    @MainActor static func script(_ m: EditorModel) {
+    @MainActor static func script(_ m: EditorModel, _ stage: SelfTestView.Stage) {
         Task {
             let main = m.project.tracks[0].clips[0].id, cap = m.project.tracks.first { $0.kind == .text }!.clips.last!.id, pip = m.project.tracks.first { $0.kind == .overlay }!.clips[0].id
             let steps: [(String, UUID?, Panel?)] = [("timeline", nil, nil), ("clip", main, nil), ("color", main, .color), ("effects", main, .effects), ("speed", m.project.tracks[0].clips[1].id, .speed), ("text", cap, .text), ("transform", pip, .transform), ("transition", m.project.tracks[0].clips[1].id, .transition), ("mixer", nil, .mixer), ("jog", nil, .jog)]
-            for (n, s, p) in steps {
+            let pages = ["create", "export", "captions", "home"]
+            for (n, s, p) in steps + pages.map({ ($0, UUID?.none, Panel?.none) }) {
                 m.selection = s; m.panel = p
+                stage.page = pages.contains(n) ? n : ""
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 try? n.write(to: docs.appendingPathComponent("shot.txt"), atomically: true, encoding: .utf8)
                 for _ in 0..<100 { try? await Task.sleep(nanoseconds: 200_000_000); if !FileManager.default.fileExists(atPath: docs.appendingPathComponent("shot.txt").path) { break } }

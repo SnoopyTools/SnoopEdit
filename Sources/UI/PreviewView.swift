@@ -58,6 +58,8 @@ struct PreviewView: View {
         }
         .background(Color.black)
         .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview")
     }
 
     private func begin() -> Bool {
@@ -117,7 +119,7 @@ struct ScopesView: View {
                 let w = s.width / CGFloat(Self.cols), h = s.height / CGFloat(Self.rows)
                 for x in 0..<Self.cols { for y in 0..<Self.rows {
                     let v = wave[y * Self.cols + x]
-                    if v > 0 { c.fill(Path(CGRect(x: CGFloat(x) * w, y: s.height - CGFloat(y + 1) * h, width: w, height: h)), with: .color(Color(red: 0.5, green: 1, blue: 0.6).opacity(Double(min(1, v * 0.25))))) }
+                    if v > 0 { c.fill(Path(CGRect(x: CGFloat(x) * w, y: s.height - CGFloat(y + 1) * h, width: w, height: h)), with: .color(Color(red: 0.5, green: 1, blue: 0.6).opacity(Double(min(1, v * 0.07))))) }
                 } }
             }.background(Suite.lcd)
             Canvas { c, s in

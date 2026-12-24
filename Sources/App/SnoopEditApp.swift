@@ -10,7 +10,7 @@ struct SnoopEditApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if ProcessInfo.processInfo.arguments.contains("--selftest") { SelfTestView() } else { HomeView() }
+                if ProcessInfo.processInfo.arguments.contains(where: { $0 == "--selftest" || $0 == "--uitest" }) { SelfTestView() } else { HomeView() }
             }
             .tint(Suite.cyan)
             .preferredColorScheme(.dark)

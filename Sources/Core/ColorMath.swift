@@ -43,6 +43,17 @@ enum ColorMath {
             let k = g.contrast >= 0 ? 1 + g.contrast * 1.2 : 1 + g.contrast * 0.8
             c = c.map { ($0 - 0.45) * k + 0.45 }
         }
+        // Hue, saturation, vibrance
+        if g.hue != 0 {
+            let a = g.hue * .pi, cs = cos(a), sn = sin(a), r = c[0], gg = c[1], b = c[2]
+            c = [r * (0.213 + cs * 0.787 - sn * 0.213) + gg * (0.715 - cs * 0.715 - sn * 0.715) + b * (0.072 - cs * 0.072 + sn * 0.928),
+                 r * (0.213 - cs * 0.213 + sn * 0.143) + gg * (0.715 + cs * 0.285 + sn * 0.140) + b * (0.072 - cs * 0.072 - sn * 0.283),
+                 r * (0.213 - cs * 0.213 - sn * 0.787) + gg * (0.715 - cs * 0.715 + sn * 0.715) + b * (0.072 + cs * 0.928 + sn * 0.072)]
+        }
+        let y2 = luma(c[0], c[1], c[2])
+        let sat = (c.max() ?? 0) - (c.min() ?? 0)
+        let s = (1 + g.saturation) * (1 + g.vibrance * (1 - clamp(sat)) * 0.8)
+        c = c.map { y2 + ($0 - y2) * s }
         // Lift / gamma / gain
         let l = wheelRGB(g.lift), m = wheelRGB(g.gamma), n = wheelRGB(g.gain)
         let lv = [l.0, l.1, l.2], mv = [m.0, m.1, m.2], nv = [n.0, n.1, n.2]
@@ -54,17 +65,7 @@ enum ColorMath {
         }
         if g.fade > 0 { c = c.map { $0 * (1 - g.fade * 0.2) + g.fade * 0.14 } }
         c = c.map { curve(clamp($0), g.curve) }
-        // Hue, saturation, vibrance
-        if g.hue != 0 {
-            let a = g.hue * .pi, cs = cos(a), sn = sin(a), r = c[0], gg = c[1], b = c[2]
-            c = [r * (0.213 + cs * 0.787 - sn * 0.213) + gg * (0.715 - cs * 0.715 - sn * 0.715) + b * (0.072 - cs * 0.072 + sn * 0.928),
-                 r * (0.213 - cs * 0.213 + sn * 0.143) + gg * (0.715 + cs * 0.285 + sn * 0.140) + b * (0.072 - cs * 0.072 - sn * 0.283),
-                 r * (0.213 - cs * 0.213 - sn * 0.787) + gg * (0.715 - cs * 0.715 + sn * 0.715) + b * (0.072 + cs * 0.928 + sn * 0.072)]
-        }
-        let y2 = luma(c[0], c[1], c[2])
-        let sat = (c.max() ?? 0) - (c.min() ?? 0)
-        let s = (1 + g.saturation) * (1 + g.vibrance * (1 - clamp(sat)) * 0.8)
-        c = c.map { clamp(y2 + ($0 - y2) * s) }
+        c = c.map(clamp)
         return (c[0], c[1], c[2])
     }
 

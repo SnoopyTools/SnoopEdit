@@ -62,6 +62,13 @@ jobs:
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=YES build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
           Tests/simulator.sh
 
+      - name: Touch tests
+        run: |
+          DEV=$(xcrun simctl list devices booted | grep -oE "[0-9A-F-]{36}" | head -1)
+          xcodebuild test -project SnoopEdit.xcodeproj -scheme TouchTests -destination "id=$DEV" -derivedDataPath build-ui CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=YES > touch.log 2>&1 || FAILED=1
+          grep -E "error:|Test Case.*(passed|failed)|TOUCH|TEST (SUCCEEDED|FAILED)" touch.log | sort -u
+          test -z "$FAILED"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

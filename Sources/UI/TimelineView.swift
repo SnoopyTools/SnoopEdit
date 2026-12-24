@@ -88,8 +88,34 @@ final class TimelineControl: UIView, UIScrollViewDelegate, UIGestureRecognizerDe
         guard bounds.width > 0 else { return }
         ignoreScroll = true
         scroll.contentSize = CGSize(width: bounds.width + CGFloat(p.duration) * pps, height: max(bounds.height, contentHeight))
+        reveal()
         ignoreScroll = false
         follow(model.clock.time)
+    }
+
+    private var shown = ""
+    /// Keeps the row being worked on in view when the selection or the space changes.
+    private func reveal() {
+        let key = "\(model.selection?.uuidString ?? "-")|\(Int(bounds.height))|\(p.tracks.count)"
+        guard key != shown, trimEdge == nil, drag == nil else { return }
+        shown = key
+        let track = p.find(model.selection)?.track ?? 0
+        guard let r = rows.first(where: { $0.track == track }) else { return }
+        var y = scroll.contentOffset.y
+        if r.y - y < ruler + 4 { y = r.y - ruler - 6 }
+        if r.y + r.h - y > bounds.height - 4 { y = r.y + r.h - bounds.height + 6 }
+        scroll.contentOffset.y = min(max(0, y), max(0, scroll.contentSize.height - bounds.height))
+    }
+
+    private static let testing = ProcessInfo.processInfo.arguments.contains("--uitest")
+    override var accessibilityValue: String? {
+        get {
+            guard Self.testing else { return "\(clockText(model.time, p.fps)) of \(clockText(p.duration, p.fps))" }
+            let r = rows.first { $0.track == 0 }
+            let main = p.tracks[0].clips.map { c -> String in let f = r.map { rect(c, $0) } ?? .zero; return "[\(f.minX),\(f.minY),\(f.width),\(f.height)]" }
+            return "{\"t\":\(model.time),\"dur\":\(p.duration),\"names\":\"\(p.tracks[0].clips.map(\.name).joined(separator: ","))\",\"tracks\":\(p.tracks.count),\"sel\":\"\(model.clip?.name ?? "")\",\"x\":\(model.clip?.x.base ?? 0),\"scale\":\(model.clip?.scale.base ?? 0),\"exp\":\(model.clip?.grade.exposure ?? 0),\"pps\":\(model.pps),\"main\":[\(main.joined(separator: ","))]}"
+        }
+        set {}
     }
 
     private func follow(_ time: Double) {

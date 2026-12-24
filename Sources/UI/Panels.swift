@@ -38,6 +38,7 @@ struct PanelView: View {
             else if panel == .tap { TapPanel(model: model) }
             else { ScrollView { content.padding(.horizontal, 12).padding(.bottom, 14) } }
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(Suite.panel)
         .overlay(alignment: .top) { Rectangle().fill(Suite.hairline).frame(height: 1) }
     }

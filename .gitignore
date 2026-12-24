@@ -8,3 +8,5 @@ Support/Info.plist
 coretests
 report/
 build.log
+build-ui/
+touch.log

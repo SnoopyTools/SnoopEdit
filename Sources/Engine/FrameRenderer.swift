@@ -260,9 +260,9 @@ enum FrameRenderer {
             guard let r = CIFilter.randomGenerator().outputImage else { return i }
             let k = max(1, u / 720), step = floor(t * 24)
             let g = r.transformed(by: .init(scaleX: k, y: k)).transformed(by: .init(translationX: -abs(noise(step)) * 400, y: -abs(noise(step + 9)) * 400))
-                .applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: a * 0.45, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: a * 0.45, y: 0, z: 0, w: 0), "inputBVector": CIVector(x: a * 0.45, y: 0, z: 0, w: 0),
-                    "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0), "inputBiasVector": CIVector(x: 0.5 - a * 0.225, y: 0.5 - a * 0.225, z: 0.5 - a * 0.225, w: 1)]).cropped(to: e)
-            return g.applyingFilter("CISoftLightBlendMode", parameters: [kCIInputBackgroundImageKey: i]).applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: i]).cropped(to: e)
+                .applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: a * 0.6, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: a * 0.6, y: 0, z: 0, w: 0), "inputBVector": CIVector(x: a * 0.6, y: 0, z: 0, w: 0),
+                    "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0), "inputBiasVector": CIVector(x: 0.5 - a * 0.3, y: 0.5 - a * 0.3, z: 0.5 - a * 0.3, w: 1)]).cropped(to: e)
+            return g.applyingFilter("CIOverlayBlendMode", parameters: [kCIInputBackgroundImageKey: i]).applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: i]).cropped(to: e)
         case .glow: return f("CIBloom", [kCIInputRadiusKey: u * 0.03, kCIInputIntensityKey: a * 1.3], soft)
         case .rgbSplit: return split(i, dx: a * u * 0.03)
         case .glitch:
@@ -298,7 +298,7 @@ enum FrameRenderer {
         case .kaleidoscope: return f("CIKaleidoscope", ["inputCount": 3 + Int(a * 9), kCIInputCenterKey: mid, kCIInputAngleKey: t * 0.3], soft)
         case .halftone: return mixed(f("CICMYKHalftone", [kCIInputCenterKey: mid, kCIInputWidthKey: max(3, u * 0.012), kCIInputSharpnessKey: 0.7], soft), a)
         case .comic: return mixed(f("CIComicEffect", [:], i), a)
-        case .edges: return mixed(f("CIEdges", [kCIInputIntensityKey: 2 + a * 8], soft).applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: i]), min(1, a * 1.5))
+        case .edges: return mixed(f("CIEdges", [kCIInputIntensityKey: 6 + a * 30], soft).applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: i]), min(1, a * 1.5))
         case .posterize: return f("CIColorPosterize", ["inputLevels": 14 - a * 12], i)
         case .invert: return mixed(f("CIColorInvert", [:], i), max(a, 0.01))
         case .strobe: return Int(t * (4 + a * 12)) % 2 == 0 ? i : f("CIColorControls", [kCIInputBrightnessKey: -a, kCIInputSaturationKey: 1], i)
