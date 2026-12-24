@@ -1,0 +1,10 @@
+*.xcodeproj
+build/
+DerivedData/
+Payload/
+*.ipa
+.DS_Store
+Support/Info.plist
+coretests
+report/
+build.log
