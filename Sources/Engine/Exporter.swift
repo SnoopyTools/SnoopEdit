@@ -127,6 +127,14 @@ final class Exporter {
 
     // MARK: Stills
 
+    /// The profile iOS itself gives Rec.709 video, so stills look the same as the video they came from.
+    private static let videoSpace: CGColorSpace = {
+        let tags = [kCVImageBufferColorPrimariesKey: kCVImageBufferColorPrimaries_ITU_R_709_2,
+                    kCVImageBufferTransferFunctionKey: kCVImageBufferTransferFunction_ITU_R_709_2,
+                    kCVImageBufferYCbCrMatrixKey: kCVImageBufferYCbCrMatrix_ITU_R_709_2] as CFDictionary
+        return CVImageBufferCreateColorSpaceFromAttachments(tags)?.takeRetainedValue() ?? CGColorSpace(name: CGColorSpace.sRGB)!
+    }()
+
     /// A finished frame at any size, exactly as exported.
     static func frame(_ p: Project, media: MediaStore, built: Built, at t: Double, size: CGSize) async throws -> CGImage {
         // Read straight from our own renderer. AVAssetImageGenerator starts a new graphics session every time,
@@ -145,7 +153,7 @@ final class Exporter {
                 guard reader.startReading(), let b = out.copyNextSampleBuffer(), let pb = CMSampleBufferGetImageBuffer(b) else { throw reader.error ?? EditError("Couldn't make that frame.") }
                 defer { reader.cancelReading() }
                 let img = CIImage(cvPixelBuffer: pb, options: [.colorSpace: NSNull()])
-                guard let cg = Compositor.context.createCGImage(img, from: img.extent, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.itur_709)) else { throw EditError("Couldn't make that frame.") }
+                guard let cg = Compositor.context.createCGImage(img, from: img.extent, format: .RGBA8, colorSpace: videoSpace) else { throw EditError("Couldn't make that frame.") }
                 return cg
             }
         }.value
