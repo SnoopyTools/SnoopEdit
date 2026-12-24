@@ -53,9 +53,15 @@ enum StripTap {
                 s.dsp.configure(s.box.strip, rate: s.rate, channels: ch.count)
                 s.dsp.process(ch, frames: n, gain: StripTap.gain)
             })
+        #if compiler(>=6.2)
+        var tap: MTAudioProcessingTap?
+        let err = MTAudioProcessingTapCreate(kCFAllocatorDefault, &cb, kMTAudioProcessingTapCreationFlag_PreEffects, &tap)
+        return err == noErr ? tap : nil
+        #else
         var tap: Unmanaged<MTAudioProcessingTap>?
         let err = MTAudioProcessingTapCreate(kCFAllocatorDefault, &cb, kMTAudioProcessingTapCreationFlag_PreEffects, &tap)
         guard err == noErr else { return nil }
         return tap?.takeRetainedValue()
+        #endif
     }
 }
