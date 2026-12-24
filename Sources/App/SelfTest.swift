@@ -43,8 +43,11 @@ enum SelfTest {
         var asbd = AudioStreamBasicDescription(mSampleRate: 44100, mFormatID: kAudioFormatLinearPCM, mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked, mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
         CMAudioFormatDescriptionCreate(allocator: nil, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &fmt)
         let n = Int(seconds * 30)
+        let format = fmt!
+        // Each stream waits only for itself, so neither can hold the other up.
+        async let picture: Void = {
         for i in 0..<n {
-            while !vi.isReadyForMoreMediaData || !ai.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 1_000_000) }
+            while !vi.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 1_000_000) }
             var pb: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(nil, ad.pixelBufferPool!, &pb)
             CVPixelBufferLockBaseAddress(pb!, [])
@@ -71,6 +74,12 @@ enum SelfTest {
             c.fillEllipse(in: CGRect(x: W * (0.1 + 0.6 * f), y: H * 0.55, width: min(W, H) * 0.2, height: min(W, H) * 0.2))
             CVPixelBufferUnlockBaseAddress(pb!, [])
             ad.append(pb!, withPresentationTime: CMTime(value: CMTimeValue(i), timescale: 30))
+        }
+            vi.markAsFinished()
+        }()
+        async let sound: Void = {
+        for i in 0..<n {
+            while !ai.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 1_000_000) }
             var pcm: [Int16] = (0..<1470).map { n -> Int16 in
                 let t: Double = Double(i * 1470 + n) / 44100
                 return Int16(9000 * sin(2 * Double.pi * freq * t))
@@ -78,10 +87,12 @@ enum SelfTest {
             var bb: CMBlockBuffer?, sb: CMSampleBuffer?
             CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: 2940, blockAllocator: nil, customBlockSource: nil, offsetToData: 0, dataLength: 2940, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &bb)
             CMBlockBufferReplaceDataBytes(with: &pcm, blockBuffer: bb!, offsetIntoDestination: 0, dataLength: 2940)
-            CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: bb!, formatDescription: fmt!, sampleCount: 1470, presentationTimeStamp: CMTime(value: CMTimeValue(i * 1470), timescale: 44100), packetDescriptions: nil, sampleBufferOut: &sb)
+            CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: bb!, formatDescription: format, sampleCount: 1470, presentationTimeStamp: CMTime(value: CMTimeValue(i * 1470), timescale: 44100), packetDescriptions: nil, sampleBufferOut: &sb)
             ai.append(sb!)
         }
-        vi.markAsFinished(); ai.markAsFinished()
+            ai.markAsFinished()
+        }()
+        _ = try await (picture, sound)
         await wr.finishWriting()
     }
 

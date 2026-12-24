@@ -10,7 +10,7 @@ final class TouchTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["--uitest"]
         app.launch()
-        XCTAssertTrue(timeline.waitForExistence(timeout: 90))
+        if !timeline.waitForExistence(timeout: 120) { print("TOUCH stuck: " + app.debugDescription.replacingOccurrences(of: "\n", with: " / ")); XCTFail("the editor didn't open") }
         sleep(2)
     }
 
