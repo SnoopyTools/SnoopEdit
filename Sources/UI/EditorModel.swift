@@ -174,7 +174,7 @@ final class EditorModel: ObservableObject {
             let local = min(max(self.time - c.start, 0), c.duration)
             self.updateClip { cl in
                 for p in paths {
-                    if on { cl[keyPath: p].removeKey(at: local, tolerance: tol) } else { cl[keyPath: p].putKey(cl[keyPath: p].at(local), at: local, tolerance: tol) }
+                    if on { cl[keyPath: p].removeKey(at: local, tolerance: tol) } else { let v = cl[keyPath: p].at(local); cl[keyPath: p].putKey(v, at: local, tolerance: tol) }
                 }
             }
         })

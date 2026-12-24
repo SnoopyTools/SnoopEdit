@@ -516,7 +516,7 @@ struct CanvasPanel: View {
                 } }
             }
             SuiteLabel("Frame rate")
-            KeyRow(items: [24, 25, 30, 50, 60].map { ($0, "\($0)") }, selection: Binding(get: { model.project.fps }, set: { f in model.edit { p in p.fps = f; for i in p.tracks.indices.dropFirst() { for k in p.tracks[i].clips.indices { p.tracks[i].clips[k].start = p.q(p.tracks[i].clips[k].start) }; p.resolveOverlaps(i) }; p.layoutMain() } }))
+            KeyRow(items: [24, 25, 30, 50, 60].map { ($0, "\($0)") }, selection: Binding(get: { model.project.fps }, set: { f in model.edit { p in p.fps = f; for i in p.tracks.indices.dropFirst() { for k in p.tracks[i].clips.indices { let t = p.q(p.tracks[i].clips[k].start); p.tracks[i].clips[k].start = t }; p.resolveOverlaps(i) }; p.layoutMain() } }))
             HStack(spacing: 12) {
                 SuiteToggle("Blurred edges", Binding(get: { model.project.blurBackground }, set: { v in model.edit { $0.blurBackground = v } }))
                 SuiteColor(label: "Background", color: Binding(get: { model.project.background }, set: { v in model.edit("bg") { $0.background = RGBA(v.r, v.g, v.b) } }))
